@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Perpustakaan Peminjaman Buku</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <h1>Daftar Peminjaman Buku</h1>
+    <button id="logoutBtn" class="logout">Logout</button>
+  </header>
+
+  <div class="container">
+    <form id="addForm">
+      <input type="text" id="bookTitle" placeholder="Judul Buku" required />
+      <input type="text" id="borrowerName" placeholder="Nama Peminjam" required />
+      <input type="date" id="borrowDate" required />
+      <button type="submit">Tambah Peminjaman</button>
+    </form>
+
+    <ul id="itemList"></ul>
+  </div>
+
+  <script>
+    const itemList = document.getElementById('itemList');
+    const addForm = document.getElementById('addForm');
+    const bookTitle = document.getElementById('bookTitle');
+    const borrowerName = document.getElementById('borrowerName');
+    const borrowDate = document.getElementById('borrowDate');
+    const logoutBtn = document.getElementById('logoutBtn');
+
+    function loadItems() {
+      fetch('/items')
+        .then(res => {
+          if (res.status === 401) {
+            window.location.href = 'login.html';
+            return;
+          }
+          return res.json();
+        })
+        .then(data => {
+          if (!data) return;
+          itemList.innerHTML = '';
+          data.forEach(item => {
+            const li = document.createElement('li');
+            li.innerHTML = `<span>${item.id}. <strong>${item.name}</strong> - ${item.borrower} (${item.date})</span>`;
+
+            const btnGroup = document.createElement('div');
+            btnGroup.className = 'btn-group';
+
+            const editBtn = document.createElement('button');
+            editBtn.className = 'edit';
+            editBtn.textContent = 'Edit';
+            editBtn.onclick = () => {
+              const newTitle = prompt('Judul buku:', item.name);
+              const newBorrower = prompt('Nama peminjam:', item.borrower);
+              const newDate = prompt('Tanggal pinjam (yyyy-mm-dd):', item.date);
+
+              fetch('/items', {
+                method: 'PUT',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                  id: item.id,
+                  name: newTitle,
+                  borrower: newBorrower,
+                  date: newDate
+                })
+              }).then(loadItems);
+            };
+            btnGroup.appendChild(editBtn);
+
+            const delBtn = document.createElement('button');
+            delBtn.className = 'delete';
+            delBtn.textContent = 'Hapus';
+            delBtn.onclick = () => {
+              fetch('/items', {
+                method: 'DELETE',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({id: item.id})
+              }).then(loadItems);
+            };
+            btnGroup.appendChild(delBtn);
+
+            li.appendChild(btnGroup);
+            itemList.appendChild(li);
+          });
+        });
+    }
+
+    addForm.onsubmit = (e) => {
+      e.preventDefault();
+      fetch('/items', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          name: bookTitle.value,
+          borrower: borrowerName.value,
+          date: borrowDate.value
+        })
+      }).then(() => {
+        bookTitle.value = '';
+        borrowerName.value = '';
+        borrowDate.value = '';
+        loadItems();
+      });
+    };
+
+    logoutBtn.onclick = () => {
+      fetch('/logout', { method: 'POST' })
+        .then(() => {
+          window.location.href = 'login.html';
+        });
+    };
+
+    loadItems();
+  </script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>User - Data Peminjaman</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Dashboard User</h1>
+    <button id="logoutBtn" class="logout">Logout</button>
+  </header>
+
+  <div class="container">
+    <ul id="adminList"></ul>
+  </div>
+
+  <script>
+    const adminList = document.getElementById('adminList');
+    const logoutBtn = document.getElementById('logoutBtn');
+
+    function loadItems() {
+      fetch('/items')
+        .then(res => {
+          if (res.status === 401) {
+            window.location.href = 'login.html';
+            return;
+          }
+          return res.json();
+        })
+        .then(data => {
+          if (!data) return;
+          adminList.innerHTML = '';
+          data.forEach(item => {
+            const li = document.createElement('li');
+            li.innerHTML = `<strong>${item.name}</strong> dipinjam oleh ${item.borrower} (${item.date})`;
+            adminList.appendChild(li);
+          });
+        });
+    }
+
+    logoutBtn.onclick = () => {
+      fetch('/logout', { method: 'POST' })
+        .then(() => {
+          window.location.href = 'login.html';
+        });
+    };
+
+    loadItems();
+  </script>
+</body>
+</html>
